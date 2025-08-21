@@ -1,0 +1,5 @@
+columns format version: 1
+3 columns:
+`_inserted_at` DateTime
+`source_url` String
+`raw_json` String

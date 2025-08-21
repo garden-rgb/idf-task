@@ -1,3 +1,4 @@
+version: "3.8"
 services:
   clickhouse:
     image: clickhouse/clickhouse-server:latest
@@ -14,5 +15,8 @@ services:
         soft: 262144
         hard: 262144
     volumes:
-      - ./clickhouse_data:/var/lib/clickhouse
-      - ./init:/docker-entrypoint-initdb.d
+      - ch_data:/var/lib/clickhouse            # <-- named volume для данных
+      - ./init:/docker-entrypoint-initdb.d     # init-скрипты остаются bind mount
+
+volumes:
+  ch_data:

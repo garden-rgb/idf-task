@@ -3,7 +3,6 @@ import time
 import requests
 import clickhouse_connect
 
-
 ASTROS_URL = os.getenv("ASTROS_URL", "http://api.open-notify.org/astros.json")
 
 CH_HOST = os.getenv("CH_HOST", "localhost")
@@ -15,31 +14,30 @@ CH_DATABASE = os.getenv("CH_DATABASE", "astronautics")
 MAX_ATTEMPTS = int(os.getenv("MAX_ATTEMPTS", "5"))
 BASE_SLEEP = float(os.getenv("BASE_SLEEP", "1.0"))
 
-RETRY_STATUSES = {429, 500, 502, 503, 504}
+RETRY_STATUSES = {408, 421, 425, 429, 499, 429, 500, 502, 503, 504}
 
 
-def fetch_with_retries(url: str, max_attempts: int = 5, base_sleep: float = 1.0) -> str:
+def fetch_with_retries(url: str, max_attempts: int = MAX_ATTEMPTS,
+                       base_sleep: float = BASE_SLEEP) -> str:
     last_err = None
     for attempt in range(1, max_attempts + 1):
         try:
-            resp = requests.get(url, timeout=10)
+            resp = requests.get(url, timeout=15)
             if resp.status_code == 200:
                 return resp.text
             if resp.status_code in RETRY_STATUSES:
-                last_err = RuntimeError(f"HTTP {resp.status_code}: {resp.text[:200]}...")
+                last_err = RuntimeError(f"HTTP {resp.status_code}")
             else:
                 resp.raise_for_status()
         except requests.RequestException as e:
             last_err = e
-
         if attempt == max_attempts:
             raise RuntimeError(
                 f"Не удалось получить {url} за {max_attempts} попыток. Последняя ошибка: {last_err}"
             )
+        time.sleep(base_sleep * (2 ** (attempt - 1)))
 
-        sleep_s = base_sleep * (2 ** (attempt - 1))
-        time.sleep(sleep_s)
-    raise RuntimeError("Unexpected control flow in fetch_with_retries")
+    raise RuntimeError("Не удалось получить данные после всех попыток.")
 
 
 def insert_raw_json(client, source_url: str, raw_json: str):
@@ -66,6 +64,8 @@ def main():
         database=CH_DATABASE,
     )
     insert_raw_json(client, ASTROS_URL, raw)
+
+    optimize_for_dedup(client)
 
     cnt = client.query("SELECT count() FROM astronautics.people").first_row[0]
     print(f"astronautics.people rows: {cnt}")
