@@ -1,0 +1,7 @@
+version: 2
+
+sources:
+  - name: astronautics
+    schema: astronautics
+    tables:
+      - name: people

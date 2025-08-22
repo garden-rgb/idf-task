@@ -1,0 +1,13 @@
+idf_task:
+  target: dev
+  outputs:
+    dev:
+      type: clickhouse
+      host: 127.0.0.1
+      port: 8123
+      user: idfuser
+      password: idfpassword
+      schema: astronautics
+      secure: False
+      verify: False
+      threads: 4
